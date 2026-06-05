@@ -1,0 +1,30 @@
+/* KwikMart Custom Brand Utilities */
+:root {
+    --kwikBlue: #0056D2;
+    --kwikTeal: #10B981;
+    --kwikAmber: #F59E0B;
+    --kwikRed: #EF4444;
+    --kwikDark: #111827;
+    --kwikBg: #F9FAFB;
+}
+
+/* Backgrounds */
+.bg-kwikBlue { background-color: var(--kwikBlue) !important; }
+.bg-kwikTeal { background-color: var(--kwikTeal) !important; }
+.bg-kwikAmber { background-color: var(--kwikAmber) !important; }
+.bg-kwikRed { background-color: var(--kwikRed) !important; }
+.bg-kwikDark { background-color: var(--kwikDark) !important; }
+.bg-kwikBg { background-color: var(--kwikBg) !important; }
+
+/* Text Colors */
+.text-kwikBlue { color: var(--kwikBlue) !important; }
+.text-kwikTeal { color: var(--kwikTeal) !important; }
+.text-kwikAmber { color: var(--kwikAmber) !important; }
+.text-kwikRed { color: var(--kwikRed) !important; }
+
+/* Border Colors */
+.border-kwikBlue { border-color: var(--kwikBlue) !important; }
+.border-kwikTeal { border-color: var(--kwikTeal) !important; }
+
+/* Ring/Focus effects */
+.focus-ring-kwikBlue:focus { --tw-ring-color: var(--kwikBlue); ring-width: 4px; }
