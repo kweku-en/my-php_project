@@ -1,233 +1,269 @@
 <?php 
-include 'includes/db.php'; 
-include 'includes/header.php'; 
+include 'includes/db.php';
+include 'includes/helpers.php';
+include 'includes/inventory_render.php';
+include 'includes/header.php';
 
+$filters = getInventoryFilters();
+$page = 1;
+$inventory = getInventoryProducts($conn, $filters, $page);
+$products = $inventory['products'];
+$isAdmin = $_SESSION['role'] === 'admin';
 
-// Handle Search and Filters
-$search = "";
-if (isset($_GET['search']) && !empty($_GET['search'])) {
-    $search = $conn->real_escape_string($_GET['search']);
+function inventoryFilterUrl($filters, $overrides = []) {
+    $params = array_merge($filters, $overrides);
+    $query = [];
+    foreach ($params as $key => $val) {
+        if ($val !== '' && $val !== null) {
+            $query[$key] = $val;
+        }
+    }
+    return 'inventory.php' . ($query ? '?' . http_build_query($query) : '');
 }
-$cat_filter = isset($_GET['category']) ? $_GET['category'] : '';
-
-$query = "SELECT p.*, c.category_name 
-          FROM products p 
-          LEFT JOIN categories c ON p.category_id = c.id 
-          WHERE p.is_active = 1 AND (p.product_name LIKE '%$search%' OR p.barcode LIKE '%$search%')";
-
-
-if ($cat_filter != '') {
-    $query .= " AND p.category_id = '$cat_filter'";
-}
-
-$query .= " ORDER BY p.stock_quantity ASC"; // Show low stock first
-$result = $conn->query($query);
 ?>
 
-<?php if(isset($_GET['success'])): ?>
-    <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 p-4 mb-6 rounded-lg">
-        <?php 
-            if($_GET['success'] == 'hidden') echo "Product has been <strong>archived</strong>. It is hidden from POS and Inventory, but kept for historical records.";
-            if($_GET['success'] == 'deleted') echo "Product has been permanently removed.";
-        ?>
-    </div>
-<?php endif; ?>
+<div class="max-w-7xl mx-auto px-2 md:px-0 pb-24">
 
-<?php if(isset($_GET['error'])): ?>
-    <div class="bg-red-50 border-l-4 border-red-500 text-red-700 p-4 mb-6 rounded-lg">
-        <?php 
-            if($_GET['error'] == 'has_sales') 
-                echo "<strong>Cannot Delete:</strong> This product has sales history. You should change its stock to 0 or rename it instead of deleting.";
-            elseif($_GET['error'] == 'unauthorized') 
-                echo "<strong>Access Denied:</strong> Only Admins can delete products.";
-            else 
-                echo "<strong>Error:</strong> Failed to delete product.";
-        ?>
-    </div>
-<?php endif; ?>
-
-<?php if(isset($_GET['success']) && $_GET['success'] == 'deleted'): ?>
-    <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 p-4 mb-6 rounded-lg">
-        Product has been successfully removed from the registry.
-    </div>
-<?php endif; ?>
-
-<div class="flex justify-between items-center mb-6">
-    <h2 class="text-2xl font-bold text-gray-800">Inventory Management</h2>
-    <div class="flex gap-3">
-    <!-- ONLY show 'Add New Product' to Admins -->
-    <?php if ($_SESSION['role'] === 'admin'): ?>
-        <button onclick="window.location.href='add_product.php'" class="bg-kwikTeal text-white px-4 py-2 rounded-lg font-bold hover:bg-emerald-600 transition flex items-center gap-2">
-            <i class="fa-solid fa-plus"></i> Add New Product
-        </button>
+    <?php if(isset($_GET['success'])): ?>
+        <div class="bg-emerald-50 border-l-4 border-emerald-500 text-emerald-700 p-4 mb-6 rounded-2xl shadow-sm flex items-center gap-3">
+            <i class="fa-solid fa-circle-check text-emerald-500"></i>
+            <span class="text-sm font-bold">
+                <?php 
+                    if($_GET['success'] == 'hidden') echo "Product archived and hidden from lists.";
+                    elseif($_GET['success'] == 'deleted') echo "Product permanently removed.";
+                    elseif($_GET['success'] == 'added') echo "New product registered successfully.";
+                    else echo "Changes saved successfully.";
+                ?>
+            </span>
+        </div>
     <?php endif; ?>
 
-    <!-- Everyone (Staff & Admin) can see Bulk Restock -->
-    <button onclick="window.location.href='bulk_restock.php'" class="bg-kwikBlue text-white px-4 py-2 rounded-lg font-bold hover:bg-blue-700 transition flex items-center gap-2">
-        <i class="fa-solid fa-truck-ramp-box"></i> Bulk Restock
-    </button>
-  </div>
-</div>
-
-<!-- Advanced Filtering Bar -->
-<div class="bg-white p-4 rounded-xl shadow-sm border border-gray-200 mb-6 flex flex-wrap gap-4 items-end">
-    <form method="GET" class="flex flex-wrap gap-4 w-full">
-        <div class="flex-1 min-w-[200px]">
-            <label class="text-xs font-bold text-gray-400 uppercase">Search</label>
-            <input type="text" name="search" value="<?php echo $search; ?>" placeholder="Name or Barcode..." 
-                   class="w-full mt-1 p-2 border border-gray-300 rounded-md focus:ring-kwikBlue focus:border-kwikBlue">
+    <!-- Header -->
+    <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center mb-8 gap-6">
+        <div class="flex items-center gap-4">
+            <div class="w-12 h-12 rounded-2xl bg-kwikBlue text-white flex items-center justify-center shadow-lg shadow-blue-100">
+                <i class="fa-solid fa-boxes-stacked text-xl"></i>
+            </div>
+            <div>
+                <h2 class="text-2xl md:text-3xl font-black text-kwikDark tracking-tight">Inventory Registry</h2>
+                <p class="text-[10px] font-bold text-gray-400 uppercase tracking-widest mt-1">
+                    <span id="inventory-count"><?php echo number_format($inventory['total']); ?></span> active products
+                </p>
+            </div>
         </div>
-        
-        <div class="w-48">
-            <label class="text-xs font-bold text-gray-400 uppercase">Category</label>
-            <select name="category" class="w-full mt-1 p-2 border border-gray-300 rounded-md">
-                <option value="">All Categories</option>
-                <?php
-                $cats = $conn->query("SELECT * FROM categories");
-                while($c = $cats->fetch_assoc()) {
-                    $selected = ($cat_filter == $c['id']) ? 'selected' : '';
-                    echo "<option value='".$c['id']."' $selected>".$c['category_name']."</option>";
-                }
-                ?>
-            </select>
-        </div>
-
-        <button type="submit" class="bg-gray-100 px-6 py-2 rounded-md font-bold text-gray-600 hover:bg-gray-200">
-            Filter
-        </button>
-    </form>
-</div>
-
-<!-- Inventory Table -->
-<div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
-    <table class="w-full text-left">
-        <thead class="bg-gray-50 border-b border-gray-200 uppercase text-xs font-semibold text-gray-500">
-            <tr>
-                <th class="px-6 py-4 w-16">Photo</th>
-                <th class="px-6 py-4">Product Details</th>
-                <th class="px-6 py-4">Category</th>
-                <th class="px-6 py-4">Price (Retail)</th>
-                <th class="px-6 py-4">Current Stock</th>
-                <th class="px-6 py-4">Status</th>
-                <th class="px-6 py-4 text-right">Actions</th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-100">
-            <?php while($row = $result->fetch_assoc()): 
-                // Determine Status Logic
-                $stock = $row['stock_quantity'];
-                $threshold = $row['reorder_level'];
-                
-                if ($stock <= 0) {
-                    $status_label = "OUT OF STOCK";
-                    $status_css = "bg-red-100 text-kwikRed";
-                    $stock_css = "text-kwikRed font-black";
-                } elseif ($stock <= $threshold) {
-                    $status_label = "LOW STOCK";
-                    $status_css = "bg-orange-100 text-kwikAmber";
-                    $stock_css = "text-kwikAmber font-bold";
-                } else {
-                    $status_label = "HEALTHY";
-                    $status_css = "bg-emerald-100 text-kwikTeal";
-                    $stock_css = "text-gray-700";
-                }
-            ?>
-            <tr class="hover:bg-gray-50 transition">
-                <td class="px-6 py-4">
-                <div class="w-12 h-12 rounded-lg bg-gray-100 border border-gray-200 overflow-hidden flex items-center justify-center shadow-sm group-hover:scale-110 transition-transform">
-                    <?php if(!empty($row['product_image']) && $row['product_image'] != 'default.png'): ?>
-                        <img src="uploads/products/<?php echo $row['product_image']; ?>" 
-                            class="w-full h-full object-cover">
-                    <?php else: ?>
-                        <!-- Fallback Icon if no image exists -->
-                        <i class="fa-solid fa-box text-gray-300"></i>
-                    <?php endif; ?>
-                    </div>
-                </td>
-                <td class="px-6 py-4">
-                    <div class="font-bold text-gray-800"><?php echo $row['product_name']; ?></div>
-                    <div class="text-xs text-gray-400 font-mono"><?php echo $row['barcode']; ?></div>
-                </td>
-                <td class="px-6 py-4 text-sm text-gray-600">
-                    <?php echo $row['category_name']; ?>
-                </td>
-                <td class="px-6 py-4 font-semibold">
-                    GH₵ <?php echo number_format($row['selling_price'], 2); ?>
-                </td>
-                <td class="px-6 py-4">
-                    <span class="<?php echo $stock_css; ?> text-lg">
-                        <?php echo $stock; ?>
-                    </span>
-                    <span class="text-gray-400 text-xs">/ limit: <?php echo $threshold; ?></span>
-                </td>
-                <td class="px-6 py-4">
-                    <span class="<?php echo $status_css; ?> px-3 py-1 rounded-full text-[10px] font-black uppercase tracking-wider">
-                        <?php echo $status_label; ?>
-                    </span>
-                </td>
-                <td class="px-6 py-4 text-right">
-    <div class="flex justify-end gap-4">
-        <!-- 1. RESTOCK: Staff and Admin can both do this -->
-        <button onclick="openRestockModal(<?php echo $row['id']; ?>, '<?php echo addslashes($row['product_name']); ?>')" 
-                class="text-kwikBlue hover:scale-125 transition-transform" title="Quick Restock">
-            <i class="fa-solid fa-circle-plus text-xl"></i>
-        </button>
-
-        <!-- 2. EDIT & DELETE: Admin Only -->
-        <?php if ($_SESSION['role'] === 'admin'): ?>
-            <a href="edit_product.php?id=<?php echo $row['id']; ?>" 
-               class="text-gray-300 hover:text-kwikBlue transition-all hover:scale-125" title="Edit Product">
-                <i class="fa-solid fa-pen-to-square text-xl"></i>
-            </a>
-
-            <button onclick="confirmDelete(<?php echo $row['id']; ?>, '<?php echo addslashes($row['product_name']); ?>')" 
-                    class="text-gray-300 hover:text-kwikRed transition-all hover:scale-125" title="Delete Product">
-                <i class="fa-solid fa-trash-can text-xl"></i>
+        <div class="flex gap-2 w-full lg:w-auto">
+            <?php if ($isAdmin): ?>
+                <button onclick="window.location.href='add_product.php'" class="flex-1 lg:flex-none bg-kwikTeal text-white px-5 py-3 rounded-xl font-bold hover:bg-emerald-600 transition flex items-center justify-center gap-2 shadow-lg shadow-emerald-100">
+                    <i class="fa-solid fa-plus"></i> <span class="text-sm">Add New</span>
+                </button>
+            <?php endif; ?>
+            <button onclick="window.location.href='bulk_restock.php'" class="flex-1 lg:flex-none bg-kwikBlue text-white px-5 py-3 rounded-xl font-bold hover:bg-blue-700 transition flex items-center justify-center gap-2 shadow-lg shadow-blue-100">
+                <i class="fa-solid fa-truck-ramp-box"></i> <span class="text-sm">Bulk Restock</span>
             </button>
+        </div>
+    </div>
+
+    <!-- Quick filter chips -->
+    <div class="flex flex-wrap gap-2 mb-4">
+        <a href="<?php echo inventoryFilterUrl($filters, ['stock' => '', 'expiry' => '']); ?>" class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all <?php echo $filters['stock'] === '' && $filters['expiry'] === '' ? 'bg-kwikDark text-white border-kwikDark' : 'bg-white text-gray-400 border-gray-100 hover:border-kwikBlue'; ?>">
+            <i class="fa-solid fa-grid-2 mr-1"></i> All
+        </a>
+        <a href="<?php echo inventoryFilterUrl($filters, ['stock' => 'low', 'expiry' => '']); ?>" class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all <?php echo $filters['stock'] === 'low' ? 'bg-kwikAmber text-white border-kwikAmber' : 'bg-white text-gray-400 border-gray-100 hover:border-kwikAmber'; ?>">
+            <i class="fa-solid fa-triangle-exclamation mr-1"></i> Low Stock
+        </a>
+        <a href="<?php echo inventoryFilterUrl($filters, ['stock' => 'out', 'expiry' => '']); ?>" class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all <?php echo $filters['stock'] === 'out' ? 'bg-kwikRed text-white border-kwikRed' : 'bg-white text-gray-400 border-gray-100 hover:border-kwikRed'; ?>">
+            <i class="fa-solid fa-box-open mr-1"></i> Out of Stock
+        </a>
+        <a href="<?php echo inventoryFilterUrl($filters, ['stock' => '', 'expiry' => 'expiring']); ?>" class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all <?php echo $filters['expiry'] === 'expiring' ? 'bg-orange-500 text-white border-orange-500' : 'bg-white text-gray-400 border-gray-100 hover:border-orange-400'; ?>">
+            <i class="fa-solid fa-hourglass-half mr-1"></i> Expiring Soon
+        </a>
+        <a href="<?php echo inventoryFilterUrl($filters, ['stock' => '', 'expiry' => 'expired']); ?>" class="px-4 py-2 rounded-xl text-[10px] font-black uppercase tracking-wider border transition-all <?php echo $filters['expiry'] === 'expired' ? 'bg-red-600 text-white border-red-600' : 'bg-white text-gray-400 border-gray-100 hover:border-red-400'; ?>">
+            <i class="fa-solid fa-calendar-xmark mr-1"></i> Expired
+        </a>
+    </div>
+
+    <!-- Advanced filters -->
+    <div class="bg-white p-6 rounded-[2rem] shadow-sm border border-gray-100 mb-8">
+        <div class="flex items-center gap-2 mb-4">
+            <i class="fa-solid fa-sliders text-kwikBlue"></i>
+            <h3 class="text-xs font-black text-kwikDark uppercase tracking-[0.2em]">Search & Filters</h3>
+        </div>
+        <form method="GET" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4 items-end">
+            <div class="lg:col-span-2">
+                <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 block">Search</label>
+                <div class="relative">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-gray-300"></i>
+                    <input type="text" name="search" value="<?php echo htmlspecialchars($filters['search']); ?>" placeholder="Name or barcode..."
+                       class="w-full pl-11 pr-4 py-3 bg-gray-50 border-0 rounded-xl focus:bg-white focus:ring-4 focus:ring-blue-50 text-sm outline-none">
+                </div>
+            </div>
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 block">Category</label>
+                <select name="category" class="w-full p-3 bg-gray-50 border-0 rounded-xl outline-none focus:ring-4 focus:ring-blue-50 text-sm">
+                    <option value="">All Categories</option>
+                    <?php
+                    $cats = $conn->query("SELECT * FROM categories ORDER BY category_name");
+                    while($c = $cats->fetch_assoc()) {
+                        $selected = ($filters['category'] == $c['id']) ? 'selected' : '';
+                        echo "<option value='".$c['id']."' $selected>".htmlspecialchars($c['category_name'])."</option>";
+                    }
+                    ?>
+                </select>
+            </div>
+
+            <div>
+                <label class="text-[10px] font-black text-gray-400 uppercase tracking-widest mb-1 block">Stock Status</label>
+                <select name="stock" class="w-full p-3 bg-gray-50 border-0 rounded-xl outline-none focus:ring-4 focus:ring-blue-50 text-sm">
+                    <option value="">Any Status</option>
+                    <option value="healthy" <?php echo $filters['stock'] === 'healthy' ? 'selected' : ''; ?>>Healthy</option>
+                    <option value="low" <?php echo $filters['stock'] === 'low' ? 'selected' : ''; ?>>Low Stock</option>
+                    <option value="out" <?php echo $filters['stock'] === 'out' ? 'selected' : ''; ?>>Out of Stock</option>
+                </select>
+            </div>
+            <div class="flex gap-2">
+                <input type="hidden" name="expiry" value="<?php echo htmlspecialchars($filters['expiry']); ?>">
+                <button type="submit" class="flex-1 bg-kwikBlue text-white py-3 rounded-xl font-black text-xs uppercase tracking-widest hover:bg-blue-700 transition shadow-lg shadow-blue-50">
+                    <i class="fa-solid fa-filter mr-1"></i> Apply
+                </button>
+                <a href="inventory.php" class="px-4 py-3 rounded-xl border border-gray-200 text-gray-400 hover:text-kwikBlue text-xs font-bold flex items-center justify-center" title="Clear filters"><i class="fa-solid fa-rotate-left"></i></a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Desktop table -->
+    <div class="hidden md:block bg-white rounded-[2rem] border border-gray-50 shadow-sm overflow-hidden">
+        <div class="px-8 py-5 border-b border-gray-50 bg-gray-50/40 flex justify-between items-center">
+            <h3 class="text-[10px] font-black text-gray-400 uppercase tracking-[0.2em] flex items-center gap-2">
+                <i class="fa-solid fa-table-list text-kwikBlue"></i> Product Catalog
+            </h3>
+            <span class="text-[10px] font-bold text-gray-400" id="showing-label">Showing <?php echo number_format(min(INVENTORY_PER_PAGE, $inventory['total'])); ?> of <?php echo number_format($inventory['total']); ?></span>
+        </div>
+        <table class="w-full text-left">
+            <thead class="bg-gray-50/50">
+                <tr class="text-[10px] font-black text-gray-400 uppercase tracking-[0.15em] border-b border-gray-100">
+                    <th class="px-6 py-4 w-16"></th>
+                    <th class="px-6 py-4">Product</th>
+                    <th class="px-6 py-4">Category</th>
+                    <th class="px-6 py-4">Price</th>
+                    <th class="px-6 py-4 text-center">Stock</th>
+                    <th class="px-6 py-4">Status</th>
+                    <th class="px-6 py-4 text-right pr-10">Actions</th>
+                </tr>
+            </thead>
+            <tbody id="inventory-desktop-body" class="divide-y divide-gray-50">
+                <?php echo renderInventoryDesktopRows($products, $isAdmin); ?>
+            </tbody>
+        </table>
+        <?php if (empty($products)): ?>
+            <div class="py-20 text-center text-gray-300">
+                <i class="fa-solid fa-box-open text-4xl mb-3 opacity-30"></i>
+                <p class="italic text-sm">No items match your filters.</p>
+            </div>
         <?php endif; ?>
     </div>
-</td>
-            </tr>
-            <?php endwhile; ?>
-        </tbody>
-    </table>
+
+    <!-- Mobile cards -->
+    <div id="inventory-mobile-body" class="md:hidden space-y-4">
+        <?php echo renderInventoryMobileCards($products, $isAdmin); ?>
+        <?php if (empty($products)): ?>
+            <div class="py-20 text-center opacity-30 italic text-sm">No items match your filters.</div>
+        <?php endif; ?>
+    </div>
+
+    <!-- Load more -->
+    <div class="mt-8 text-center" id="load-more-wrap" <?php echo !$inventory['has_more'] ? 'style="display:none"' : ''; ?>>
+        <button id="load-more-btn" onclick="loadMoreInventory()" class="bg-white border-2 border-kwikBlue text-kwikBlue px-8 py-4 rounded-2xl font-black text-sm uppercase tracking-widest hover:bg-kwikBlue hover:text-white transition-all shadow-sm flex items-center gap-3 mx-auto">
+            <i class="fa-solid fa-angles-down"></i> Load More Products
+        </button>
+        <p class="text-[10px] text-gray-400 mt-3 font-bold" id="load-more-status"></p>
+    </div>
 </div>
 
+<!-- Delete confirmation modal -->
+<div id="delete-modal" class="fixed inset-0 z-[70] hidden items-center justify-center p-4 bg-kwikDark/60 backdrop-blur-sm">
+    <div class="bg-white rounded-[2rem] shadow-2xl max-w-md w-full p-8 animate-in">
+        <div class="w-14 h-14 rounded-2xl bg-red-50 text-kwikRed flex items-center justify-center mb-5">
+            <i class="fa-solid fa-trash-can text-2xl"></i>
+        </div>
+        <h3 class="text-xl font-black text-kwikDark mb-2">Remove Product?</h3>
+        <p class="text-sm text-gray-500 mb-6">Are you sure you want to remove <strong id="delete-product-name" class="text-kwikDark"></strong>? Items with sales history will be archived instead of deleted.</p>
+        <div class="flex gap-3">
+            <button onclick="closeDeleteModal()" class="flex-1 py-3 rounded-xl border border-gray-200 text-gray-500 font-bold hover:bg-gray-50 transition">Cancel</button>
+            <button id="delete-confirm-btn" class="flex-1 py-3 rounded-xl bg-kwikRed text-white font-bold hover:bg-red-600 transition shadow-lg shadow-red-100">Yes, Remove</button>
+        </div>
+    </div>
+</div>
 
 <script>
+let inventoryPage = 1;
+let inventoryHasMore = <?php echo $inventory['has_more'] ? 'true' : 'false'; ?>;
+let inventoryLoading = false;
+const inventoryFilters = <?php echo json_encode($filters); ?>;
+
 function openRestockModal(id, name) {
-    // This function handles the "Individual Restock" button in the table
-    let addQty = prompt(`How many units of "${name}" are you adding to stock?`, "0");
-    
-    // If user didn't cancel and entered a number greater than 0
+    let addQty = prompt(`Adding units to "${name}":`, "0");
     if (addQty !== null && addQty !== "" && parseInt(addQty) > 0) {
-        
-        // Create a hidden form to send data to our backend
         const form = document.createElement('form');
         form.method = 'POST';
         form.action = 'actions/restock_product.php';
-        
-        const idInput = document.createElement('input');
-        idInput.type = 'hidden';
-        idInput.name = 'id';
-        idInput.value = id;
-        form.appendChild(idInput);
-        
-        const qtyInput = document.createElement('input');
-        qtyInput.type = 'hidden';
-        qtyInput.name = 'quantity';
-        qtyInput.value = addQty;
-        form.appendChild(qtyInput);
-        
+        const iD = document.createElement('input'); iD.type = 'hidden'; iD.name = 'id'; iD.value = id;
+        const qT = document.createElement('input'); qT.type = 'hidden'; qT.name = 'quantity'; qT.value = addQty;
+        form.appendChild(iD); form.appendChild(qT);
         document.body.appendChild(form);
         form.submit();
     }
 }
 
+let pendingDeleteId = null;
 function confirmDelete(id, name) {
-    if (confirm(`⚠️ WARNING: Are you sure you want to delete "${name}"?\n\nThis action cannot be undone and will remove the product from the registry.`)) {
-        window.location.href = `actions/delete_product.php?id=${id}`;
+    pendingDeleteId = id;
+    document.getElementById('delete-product-name').textContent = name;
+    const modal = document.getElementById('delete-modal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeDeleteModal() {
+    pendingDeleteId = null;
+    const modal = document.getElementById('delete-modal');
+    modal.classList.add('hidden');
+    modal.classList.remove('flex');
+}
+
+document.getElementById('delete-confirm-btn').addEventListener('click', () => {
+    if (pendingDeleteId) {
+        window.location.href = `actions/delete_product.php?id=${pendingDeleteId}`;
     }
+});
+
+async function loadMoreInventory() {
+    if (inventoryLoading || !inventoryHasMore) return;
+    inventoryLoading = true;
+    const btn = document.getElementById('load-more-btn');
+    const status = document.getElementById('load-more-status');
+    btn.disabled = true;
+    btn.innerHTML = '<i class="fa-solid fa-spinner fa-spin"></i> Loading...';
+    inventoryPage++;
+
+    const params = new URLSearchParams({ ...inventoryFilters, page: inventoryPage });
+    try {
+        const res = await fetch(`actions/fetch_inventory.php?${params}`);
+        const data = await res.json();
+        document.getElementById('inventory-desktop-body').insertAdjacentHTML('beforeend', data.desktop_html);
+        document.getElementById('inventory-mobile-body').insertAdjacentHTML('beforeend', data.mobile_html);
+        inventoryHasMore = data.has_more;
+        document.getElementById('showing-label').textContent = `Showing ${Number(data.showing).toLocaleString()} of ${Number(data.total).toLocaleString()}`;
+        status.textContent = `Loaded ${Number(data.showing).toLocaleString()} of ${Number(data.total).toLocaleString()} products`;
+        if (!data.has_more) {
+            document.getElementById('load-more-wrap').style.display = 'none';
+        }
+    } catch (e) {
+        status.textContent = 'Failed to load more. Check your connection.';
+        inventoryPage--;
+    }
+    btn.disabled = false;
+    btn.innerHTML = '<i class="fa-solid fa-angles-down"></i> Load More Products';
+    inventoryLoading = false;
 }
 </script>
 

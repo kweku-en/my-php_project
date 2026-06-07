@@ -1,5 +1,6 @@
 <?php
 include '../includes/db.php';
+include '../includes/helpers.php';
 header('Content-Type: application/json');
 
 // Today's Sales
@@ -19,8 +20,8 @@ $outOfStockQuery = $conn->query("SELECT COUNT(*) as total FROM products WHERE is
 $outOfStockCount = $outOfStockQuery->fetch_assoc()['total'] ?? 0;
 
 echo json_encode([
-    'todaySales' => number_format($todaySales, 2),
-    'inventoryVal' => number_format($inventoryVal, 2),
-    'lowStockCount' => $lowStockCount,
-    'outOfStockCount' => $outOfStockCount
+    'todaySales' => formatMoney($todaySales),
+    'inventoryVal' => formatMoney($inventoryVal),
+    'lowStockCount' => number_format($lowStockCount),
+    'outOfStockCount' => number_format($outOfStockCount)
 ]);

@@ -4,7 +4,7 @@ include 'includes/header.php';
 if ($_SESSION['role'] !== 'admin') { header("Location: pos.php"); exit; }
 ?>
 
-<div class="max-w-md mx-auto bg-white p-10 rounded-[2.5rem] shadow-xl border border-gray-100 mt-10">
+<div class="max-w-md mx-4 sm:mx-auto bg-white p-6 sm:p-10 rounded-2xl sm:rounded-[2.5rem] shadow-xl border border-gray-100 mt-4 sm:mt-10">
     <h2 class="text-2xl font-black text-kwikDark mb-6 text-center text-kwikBlue">New Staff Account</h2>
     
     <form action="actions/save_user.php" method="POST" class="space-y-6">

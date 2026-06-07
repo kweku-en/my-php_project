@@ -21,8 +21,7 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $selling = floatval($_POST['selling_price']);
     $qty = intval($_POST['stock_quantity']);
     $reorder = intval($_POST['reorder_level']);
-    
-    // Handle Expiry Date (if empty, set to NULL)
+    $supplier = !empty($_POST['supplier']) ? "'".$conn->real_escape_string(trim($_POST['supplier']))."'" : "NULL";
     $expiry = !empty($_POST['expiry_date']) ? "'".$conn->real_escape_string($_POST['expiry_date'])."'" : "NULL";
 
     // 4. Check if barcode already exists
@@ -49,8 +48,8 @@ if (isset($_FILES['product_image']) && $_FILES['product_image']['error'] == 0) {
 }
 
     // 5. Insert Query
-    $sql = "INSERT INTO products (barcode, product_name, product_image, category_id, cost_price, selling_price, stock_quantity, reorder_level, expiry_date) 
-        VALUES ('$barcode', '$name', '$image_name', '$category', '$cost', '$selling', '$qty', '$reorder', $expiry)";
+    $sql = "INSERT INTO products (barcode, product_name, product_image, category_id, supplier, cost_price, selling_price, stock_quantity, reorder_level, expiry_date) 
+        VALUES ('$barcode', '$name', '$image_name', '$category', $supplier, '$cost', '$selling', '$qty', '$reorder', $expiry)";
         
     if ($conn->query($sql)) {
         // SUCCESS: Go to inventory

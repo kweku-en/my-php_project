@@ -6,8 +6,8 @@ include 'includes/header.php';
 <!-- Include the Camera Library -->
 <script src="https://unpkg.com/html5-qrcode"></script>
 
-<div class="max-w-6xl mx-auto">
-    <div class="flex justify-between items-center mb-6 px-4 md:px-0">
+<div class="max-w-6xl mx-auto px-4 lg:px-0">
+    <div class="flex justify-between items-center mb-6">
         <div>
             <h2 class="text-3xl font-black text-kwikDark">Bulk Restock</h2>
             <p class="text-gray-500 text-sm">Use your camera or scanner to update stock.</p>
@@ -17,7 +17,7 @@ include 'includes/header.php';
 
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-8">
         <!-- SCANNING SECTION -->
-        <div class="lg:col-span-1 space-y-4 px-4 md:px-0">
+        <div class="lg:col-span-1 space-y-4">
             <div class="bg-white p-6 rounded-2xl shadow-sm border border-gray-200">
                 <label class="block text-xs font-bold text-kwikBlue uppercase mb-4 tracking-widest">Input Method</label>
                 
@@ -52,16 +52,16 @@ include 'includes/header.php';
         </div>
 
         <!-- LIST SECTION -->
-        <div class="lg:col-span-2 px-4 md:px-0">
+        <div class="lg:col-span-2">
             <form action="actions/process_bulk_restock.php" method="POST">
                 <div class="bg-white rounded-2xl shadow-sm border border-gray-200 overflow-hidden min-h-[400px] flex flex-col">
                     <table class="w-full text-left">
                         <thead class="bg-gray-50 border-b text-xs font-bold text-gray-400 uppercase tracking-wider">
                             <tr>
-                                <th class="px-6 py-4">Product Details</th>
-                                <th class="px-6 py-4">Stock</th>
-                                <th class="px-6 py-4 w-32">Adding</th>
-                                <th class="px-6 py-4 text-right"></th>
+                                <th class="px-3 sm:px-6 py-4">Product Details</th>
+                                <th class="px-3 sm:px-6 py-4">Stock</th>
+                                <th class="px-3 sm:px-6 py-4 w-24 sm:w-32">Adding</th>
+                                <th class="px-3 sm:px-6 py-4 text-right"></th>
                             </tr>
                         </thead>
                         <tbody id="restock-list" class="divide-y divide-gray-100">
@@ -215,41 +215,6 @@ function stopCamera() {
     }
 }
 
-    // UPDATE: Update the 'memory' with this new scan
-    lastResult = decodedText;
-    lastTime = now;
-
-    // ACTION: Add to cart/list and beep
-    // Note: If you're on pos.php, use fetchProduct. 
-    // If you're on bulk_restock.php, use fetchItem.
-    if(typeof fetchProduct === 'function') fetchProduct(decodedText); 
-    else if(typeof fetchItem === 'function') fetchItem(decodedText);
-
-    // Beep and Vibrate
-    playScannerBeep(); 
-    if (navigator.vibrate) navigator.vibrate(80);
-}
-            );
-        } catch (err) {
-            console.error("Camera Error:", err);
-            alert("Could not access camera. Ensure you are using HTTPS or the localhost bypass.");
-            stopCamera();
-        }
-    }, 200); 
-}
-
-// 3. Close Camera Logic
-function stopCamera() {
-    if (html5QrCode) {
-        html5QrCode.stop().then(() => {
-            document.getElementById('camera-modal').classList.add('hidden');
-        }).catch(() => {
-            document.getElementById('camera-modal').classList.add('hidden');
-        });
-    } else {
-        document.getElementById('camera-modal').classList.add('hidden');
-    }
-}
 
 // 4. Data Fetching Logic (ONE version only)
 function fetchItem(barcode) {
@@ -300,17 +265,17 @@ function addItemToList(item) {
     row.id = `row-${item.id}`;
     row.className = "hover:bg-blue-50 border-b transition-all duration-300";
     row.innerHTML = `
-        <td class="px-6 py-4">
-            <div class="font-bold text-gray-800 text-sm">${item.product_name}</div>
+        <td class="px-3 sm:px-6 py-4">
+            <div class="font-bold text-gray-800 text-xs sm:text-sm">${item.product_name}</div>
             <div class="text-[10px] text-gray-400 font-mono tracking-tighter">${item.barcode}</div>
             <input type="hidden" name="product_ids[]" value="${item.id}">
         </td>
-        <td class="px-6 py-4 text-xs font-bold text-gray-500">${item.stock_quantity}</td>
-        <td class="px-6 py-4">
+        <td class="px-3 sm:px-6 py-4 text-xs sm:text-sm font-bold text-gray-500">${item.stock_quantity}</td>
+        <td class="px-3 sm:px-6 py-4">
             <input type="number" name="quantities[]" value="1" min="1" 
-                class="w-24 p-2 border border-blue-200 rounded-lg text-kwikBlue font-black text-center focus:ring-2 focus:ring-blue-100 outline-none">
+                class="w-16 sm:w-24 p-1.5 sm:p-2 border border-blue-200 rounded-lg text-kwikBlue font-black text-center focus:ring-2 focus:ring-blue-100 outline-none text-sm sm:text-base">
         </td>
-        <td class="px-6 py-4 text-right">
+        <td class="px-3 sm:px-6 py-4 text-right">
             <button type="button" onclick="removeRow(${item.id})" class="text-kwikRed hover:scale-125 transition-transform"><i class="fa-solid fa-circle-xmark text-lg"></i></button>
         </td>
     `;

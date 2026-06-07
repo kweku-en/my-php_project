@@ -29,11 +29,9 @@ try {
     $p_id = $item['id'];
     $qty = $item['qty'];
 
-    // 1. CHECK CURRENT STOCK FIRST
-    $stock_check = $conn->query("SELECT product_name, stock_quantity FROM products WHERE id = $p_id")->fetch_assoc();
+    $stock_check = $conn->query("SELECT product_name, stock_quantity, cost_price FROM products WHERE id = $p_id")->fetch_assoc();
     
     if ($stock_check['stock_quantity'] < $qty) {
-        // Stop the whole transaction!
         $conn->rollback();
         echo json_encode([
             'success' => false, 
@@ -42,10 +40,10 @@ try {
         exit;
     }
 
-    // 2. Proceed if stock is enough
     $price = $item['price'];
-    $stmt_item = $conn->prepare("INSERT INTO sale_items (sale_id, product_id, quantity, unit_price) VALUES (?, ?, ?, ?)");
-    $stmt_item->bind_param("iiid", $sale_id, $p_id, $qty, $price);
+    $cost_price = (float) $stock_check['cost_price'];
+    $stmt_item = $conn->prepare("INSERT INTO sale_items (sale_id, product_id, quantity, unit_price, cost_price) VALUES (?, ?, ?, ?, ?)");
+    $stmt_item->bind_param("iiidd", $sale_id, $p_id, $qty, $price, $cost_price);
     $stmt_item->execute();
 
     // Deduct Stock

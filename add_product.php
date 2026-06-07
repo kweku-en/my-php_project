@@ -44,18 +44,18 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
 <?php endif; ?>
 
     <form action="actions/save_product.php" method="POST" enctype="multipart/form-data" class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden mb-20">
-        <div class="p-8 grid grid-cols-1 md:grid-cols-2 gap-8">
+        <div class="p-4 md:p-8 grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-8">
             
             <!-- BARCODE SECTION -->
-            <div class="md:col-span-2 bg-blue-50 p-6 rounded-xl border-2 border-dashed border-kwikBlue">
+            <div class="md:col-span-2 bg-blue-50 p-4 md:p-6 rounded-xl border-2 border-dashed border-kwikBlue">
                 <label class="block text-xs font-bold text-kwikBlue uppercase tracking-widest mb-2">Manufacturer Barcode</label>
                 <div class="flex gap-2">
                     <input type="text" name="barcode" id="barcode_input" required autofocus
                         placeholder="Scan or type barcode..."
-                        class="flex-1 bg-white p-4 border-2 border-kwikBlue rounded-lg text-2xl font-mono focus:ring-4 focus:ring-blue-100 outline-none">
+                        class="flex-1 bg-white p-3 md:p-4 border-2 border-kwikBlue rounded-lg text-lg md:text-2xl font-mono focus:ring-4 focus:ring-blue-100 outline-none">
                     
                     <!-- Camera Toggle Button -->
-                    <button type="button" onclick="startCamera()" class="bg-kwikBlue text-white px-6 rounded-lg hover:bg-blue-700 transition flex items-center justify-center shadow-lg">
+                    <button type="button" onclick="startCamera()" class="bg-kwikBlue text-white px-4 md:px-6 rounded-lg hover:bg-blue-700 transition flex items-center justify-center shadow-lg">
                         <span class="text-2xl">📷</span>
                     </button>
                 </div>
@@ -84,6 +84,12 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
                     while($c = $cats->fetch_assoc()) echo "<option value='".$c['id']."'>".$c['category_name']."</option>";
                     ?>
                 </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-400 uppercase mb-2">Supplier (Optional)</label>
+                <input type="text" name="supplier" placeholder="e.g. Unilever Ghana"
+                    class="w-full p-3 border border-gray-200 rounded-lg focus:border-kwikBlue outline-none bg-gray-50">
             </div>
 
             <div>
@@ -125,7 +131,7 @@ if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
 
         </div>
 
-        <div class="p-8 bg-gray-50 border-t border-gray-100 flex justify-end">
+        <div class="p-4 md:p-8 bg-gray-50 border-t border-gray-100 flex justify-end">
             <button type="submit" class="w-full md:w-auto bg-kwikBlue text-white px-12 py-4 rounded-xl font-black text-lg shadow-lg hover:bg-blue-700 transition-all">
                 REGISTER PRODUCT
             </button>

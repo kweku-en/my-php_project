@@ -10,13 +10,14 @@ if ($_SERVER["REQUEST_METHOD"] == "POST") {
     $cost = floatval($_POST['cost_price']);
     $selling = floatval($_POST['selling_price']);
     $reorder = intval($_POST['reorder_level']);
+    $supplier = !empty($_POST['supplier']) ? "'".$conn->real_escape_string(trim($_POST['supplier']))."'" : "NULL";
     $expiry = !empty($_POST['expiry_date']) ? "'".$conn->real_escape_string($_POST['expiry_date'])."'" : "NULL";
 
-    // Update the database
     $sql = "UPDATE products SET 
             barcode = '$barcode', 
             product_name = '$name', 
             category_id = '$category', 
+            supplier = $supplier,
             cost_price = '$cost', 
             selling_price = '$selling', 
             reorder_level = '$reorder', 

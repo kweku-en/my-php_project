@@ -1,3 +1,4 @@
+<script src="assets/js/kwikmart-offline.js"></script>
 <script>
 let menuOpen = false;
 
@@ -22,3 +23,8 @@ function toggleMobileMenu() {
         menuOpen = false;
     }
 }
+</script>
+</main>
+</div>
+</body>
+</html>

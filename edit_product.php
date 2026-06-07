@@ -19,22 +19,22 @@ $product = $res->fetch_assoc();
 if (!$product) { die("Product not found."); }
 ?>
 
-<div class="max-w-4xl mx-auto">
+<div class="max-w-4xl mx-auto px-4 md:px-0">
     <div class="mb-6">
         <a href="inventory.php" class="text-kwikBlue text-sm font-bold hover:underline">← Back to Inventory</a>
         <h2 class="text-3xl font-black text-kwikDark mt-2">Edit Product: <?php echo $product['product_name']; ?></h2>
     </div>
 
-    <form action="actions/update_product.php" method="POST" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-8">
+    <form action="actions/update_product.php" method="POST" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-4 md:p-8">
         <!-- Hidden field to keep track of which ID we are updating -->
         <input type="hidden" name="id" value="<?php echo $product['id']; ?>">
 
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 md:gap-6">
             
-            <div class="md:col-span-2 bg-gray-50 p-4 rounded-xl border border-gray-200">
+            <div class="md:col-span-2 bg-gray-50 p-3 md:p-4 rounded-xl border border-gray-200">
                 <label class="block text-[10px] font-black text-gray-400 uppercase mb-1">Manufacturer Barcode</label>
                 <input type="text" name="barcode" value="<?php echo $product['barcode']; ?>" required 
-                    class="w-full p-2 bg-transparent border-b-2 border-gray-300 focus:border-kwikBlue outline-none font-mono text-xl">
+                    class="w-full p-2 bg-transparent border-b-2 border-gray-300 focus:border-kwikBlue outline-none font-mono text-lg md:text-xl">
             </div>
 
             <div class="md:col-span-2">
@@ -54,6 +54,12 @@ if (!$product) { die("Product not found."); }
                     }
                     ?>
                 </select>
+            </div>
+
+            <div>
+                <label class="block text-xs font-bold text-gray-500 uppercase mb-2">Supplier</label>
+                <input type="text" name="supplier" value="<?php echo htmlspecialchars($product['supplier'] ?? ''); ?>"
+                    class="w-full p-3 border border-gray-200 rounded-lg outline-none">
             </div>
 
             <div>
